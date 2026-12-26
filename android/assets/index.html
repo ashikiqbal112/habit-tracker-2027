@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habit Tracker 2027</title>
+<meta name="author" content="Md. Ashik Iqbal, Anubidya Lab Bangladesh">
+<style>
+:root{color-scheme:light dark;--bg:#eef3f1;--card:#fff;--ink:#10271f;--muted:#526861;--line:#d3dfda;--brand:#0f4a42;--tick:#157a5e;--soft:#e3f1e8;--fill:#f5d788;--mark:#b9800d;--bad:#a5341f}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1614;--card:#14211e;--ink:#e6f0ec;--muted:#96ada6;--line:#2b3e38;--brand:#123f36;--tick:#3bb592;--soft:#1b312a;--fill:#5c4712;--mark:#f0b63a;--bad:#ff9b85}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.35 Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:12px}
+button:disabled{opacity:.35}
+:focus-visible{outline:3px solid var(--mark);outline-offset:1px}
+h1,h2,p,ul{margin:0;padding:0}
+ul{list-style:none}
+
+header{flex:none;background:var(--brand);color:#fff;display:flex;align-items:center;padding:8px 6px}
+header h1{flex:1;text-align:center;font-size:19px}
+header button{width:48px;height:48px;background:none;border:0;font-size:30px;line-height:1}
+header .off{visibility:hidden}
+
+.screen{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+.screen>*{flex:none}
+.wide{min-height:48px;width:100%;font-weight:600}
+.note{color:var(--muted);font-size:14px}
+.credit{flex:none;text-align:center;color:var(--muted);font-size:11.5px;padding:4px 8px}
+
+/* day screen */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.week button{padding:7px 0;display:flex;flex-direction:column;align-items:center;background:linear-gradient(to top,var(--fill) var(--p,0%),var(--card) var(--p,0%))}
+.week small{font-size:11px;color:var(--ink);opacity:.75}
+.week b{font-size:18px}
+.week button[aria-current="date"]{border:2px solid var(--ink)}
+.week button.today b{text-decoration:underline;text-decoration-color:var(--mark);text-decoration-thickness:3px}
+.progress{display:flex;flex-direction:column;gap:6px}
+.progress p{font-weight:600}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--tick);transition:width .2s}
+#habitList{display:flex;flex-direction:column;gap:10px}
+.habit{width:100%;min-height:68px;display:flex;align-items:center;gap:14px;padding:10px 14px;text-align:left}
+.habit .circle{flex:none;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--muted);background:center/70% no-repeat}
+.habit .name{flex:1;min-width:0;font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.habit .count{color:var(--muted);font-size:13px;text-align:right}
+.habit[aria-checked="true"]{background:var(--soft);border-color:var(--tick)}
+.habit[aria-checked="true"] .circle{border-color:var(--tick);background-color:var(--tick);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+
+/* month screen */
+.year{display:flex;gap:5px;overflow-x:auto;padding:2px}
+.year button{flex:none;width:54px;padding:5px 0;display:flex;flex-direction:column;align-items:center;font-size:13px;background:linear-gradient(to top,var(--fill) var(--p,0%),var(--card) var(--p,0%))}
+.year button[aria-pressed="true"]{border:2px solid var(--ink)}
+.printonly{display:none}
+#monthScreen>.sheet{flex:1 0 280px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:separate;border-spacing:0;text-align:center;font-size:14px}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;background:var(--card)}
+thead th{position:sticky;top:0;z-index:2;background:var(--brand);color:#fff;min-width:60px;max-width:96px;padding:8px 3px;font-size:12px;overflow-wrap:anywhere}
+.date{position:sticky;left:0;z-index:1;width:58px;min-width:58px}
+thead .date{z-index:3;min-width:58px}
+tbody .date button{width:100%;height:42px;border:0;border-radius:0;background:none;text-align:left;padding-left:8px}
+.date small{color:var(--muted);font-size:11px;margin-left:2px}
+td label{display:flex;align-items:center;justify-content:center;height:42px}
+tr.fri>*{background:var(--soft)}
+tr.today>*{border-top:2px solid var(--mark);border-bottom:2px solid var(--mark)}
+tfoot th,tfoot td{position:sticky;bottom:0;z-index:1;height:34px;font-weight:700;border-top:2px solid var(--ink);font-size:12px}
+tfoot .date{z-index:3}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin:0;border:2px solid var(--muted);border-radius:7px;background:center/80% no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+input[type=checkbox]:checked{border-color:var(--tick);background-color:var(--tick);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+
+/* habits screen */
+#colList{display:flex;flex-direction:column;gap:10px}
+#colList li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+input[type=text]{width:100%;min-height:48px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;-webkit-user-select:text;user-select:text}
+.row{display:flex;gap:8px}
+.row button{min-height:44px;flex:1}
+#addForm{display:flex;gap:8px}
+#addForm input{flex:1;min-width:0}
+#addForm button{padding:0 18px;font-weight:700;background:var(--tick);border-color:var(--tick);color:#fff}
+h2{font-size:17px}
+
+nav{flex:none;display:flex;border-top:1px solid var(--line);background:var(--card)}
+nav button{flex:1;min-height:62px;border:0;border-radius:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700}
+nav svg{width:48px;height:28px;padding:3px 13px;border-radius:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current="page"]{color:var(--ink)}
+nav button[aria-current="page"] svg{background:var(--soft);color:var(--tick)}
+
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:24px;z-index:10}
+.dialog{background:var(--card);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px;max-width:360px;width:100%}
+#toast{position:fixed;left:16px;right:16px;bottom:78px;background:var(--ink);color:var(--bg);border-radius:10px;padding:12px 14px;text-align:center;z-index:11}
+
+/* printing: black and white, one month on one A4 page */
+@page{size:A4 portrait;margin:10mm}
+@media print{
+  :root{color-scheme:light;--bg:#fff;--card:#fff;--ink:#000;--muted:#000;--line:#666;--soft:#e4e4e4;--mark:#000}
+  html,body{height:auto;overflow:visible;display:block;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  header,nav,.year,#monthSum,#printBtn,#toast,.shade{display:none!important}
+  .screen,#monthScreen{display:block;overflow:visible;padding:0}
+  .printonly{display:block;margin-bottom:3mm;font-size:16pt}
+  #monthScreen>.sheet{overflow:visible;border:0;border-radius:0}
+  th,td,thead th,.date,thead .date,tfoot th,tfoot td,tfoot .date{position:static}
+  table{border-top:1px solid #000;border-left:1px solid #666;font-size:10pt}
+  thead th{background:#fff;color:#000;min-width:0;max-width:none;font-size:10pt;border-bottom:2px solid #000;padding:2mm 1mm}
+  tbody .date button{height:6.6mm;color:#000}
+  td label,tfoot th,tfoot td{height:6.6mm}
+  tr.today>*{border-width:0 1px 1px 0;border-color:#666}
+  .zero{color:transparent}
+  .credit{font-size:9pt;color:#000;margin-top:2mm}
+  input[type=checkbox]{width:4.2mm;height:4.2mm;border:1px solid #000;border-radius:1mm}
+  input[type=checkbox]:checked{background-color:#fff;border-color:#000;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+}
+</style>
+</head>
+<body>
+<header>
+  <button type="button" id="prev">‹</button>
+  <h1 id="title"></h1>
+  <button type="button" id="next">›</button>
+</header>
+
+<section class="screen" id="dayScreen">
+  <div class="week" id="week"></div>
+  <div class="progress">
+    <p id="daySum"></p>
+    <div class="bar"><i id="dayBar"></i></div>
+  </div>
+  <ul id="habitList"></ul>
+  <button type="button" class="wide" id="goToday" hidden>Go to today</button>
+  <p class="note" id="note" hidden></p>
+</section>
+
+<section class="screen" id="monthScreen" hidden>
+  <div class="year" id="year"></div>
+  <p id="monthSum"></p>
+  <h2 class="printonly" id="printTitle"></h2>
+  <div class="sheet" id="sheet"><table id="table"></table></div>
+  <button type="button" class="wide" id="printBtn">Print or save as PDF</button>
+</section>
+
+<section class="screen" id="habitsScreen" hidden>
+  <ul id="colList"></ul>
+  <form id="addForm">
+    <input type="text" id="newCol" maxlength="30" placeholder="New habit, e.g. Reading" aria-label="New habit name" autocomplete="off">
+    <button>Add</button>
+  </form>
+  <p class="note">Changes apply to every month of 2027. You can have up to 10 habits.</p>
+  <h2>Backup</h2>
+  <p class="note">Your ticks are stored on this phone. Save a backup file before you change phones or remove the app.</p>
+  <button type="button" class="wide" id="backupBtn">Save a backup</button>
+  <button type="button" class="wide" id="restoreBtn">Restore from a backup</button>
+  <input type="file" id="restoreFile" accept=".json" hidden>
+</section>
+
+<footer class="credit">Created by <b>Md. Ashik Iqbal</b>, Founder, Anubidya Lab Bangladesh</footer>
+
+<nav>
+  <button type="button" data-screen="day"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9"/><path d="M7 11.5l3 2.8 5-5.8"/></svg>Day</button>
+  <button type="button" data-screen="month"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="3.5" width="18" height="16" rx="3"/><path d="M2 8.5h18M7 2v3M15 2v3"/></svg>Month</button>
+  <button type="button" data-screen="habits"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M8 6h11M8 11h11M8 16h11M3 6h.01M3 11h.01M3 16h.01"/></svg>Habits</button>
+</nav>
+
+<div class="shade" id="ask" hidden>
+  <div class="dialog" role="alertdialog" aria-labelledby="askText">
+    <p id="askText"></p>
+    <div class="row">
+      <button type="button" id="askNo">Cancel</button>
+      <button type="button" id="askYes">Replace</button>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- settings ---------- */
+const YEAR = 2027;
+const MAX_COLS = 10;
+const DEFAULT_COLS = [['c1', 'Exercise'], ['c2', 'Tongue twister'], ['c3', 'Quran'], ['c4', 'English speaking']];
+
+/* ---------- helpers ---------- */
+const KEY = 'habit-tracker-2027';
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const native = window.Android || null;   // provided by the Android app
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const attrs = (node, values) => { for (const [k, v] of Object.entries(values)) node.setAttribute(k, v); return node; };
+const mkey = m => 'm' + String(m + 1).padStart(2, '0');
+const ndays = m => new Date(YEAR, m + 1, 0).getDate();
+const day = (m, d) => new Date(YEAR, m, d, 12);
+const FIRST = day(0, 1), LAST = day(11, 31);
+const addDays = (date, n) => day(date.getMonth(), date.getDate() + n);
+const clamp = date => date < FIRST ? FIRST : date > LAST ? LAST : date;
+const same = (a, b) => !!a && !!b && a.getTime() === b.getTime();
+
+const validId = id => typeof id === 'string' && /^c[a-z0-9]{1,20}$/.test(id);
+function cleanCols(list) {
+  if (!Array.isArray(list)) return null;
+  const out = list.filter(c => c && validId(c.id) && typeof c.name === 'string')
+    .slice(0, MAX_COLS).map(c => ({ id: c.id, name: c.name.slice(0, 30) }));
+  return out.length ? out : null;
+}
+function cleanMonths(source) {
+  const out = {};
+  for (let m = 0; m < 12; m++) {
+    for (let d = 1; d <= ndays(m); d++) {
+      for (const [id, v] of Object.entries(source?.[mkey(m)]?.['d' + d] || {})) {
+        if (v === true && validId(id)) ((out[mkey(m)] ??= {})['d' + d] ??= {})[id] = true;
+      }
+    }
+  }
+  return out;
+}
+
+/* ---------- saved data ---------- */
+let cols = DEFAULT_COLS.map(([id, name]) => ({ id, name }));
+let months = {};                       // { m01: { d1: { c1: true } } }
+
+const backupText = () => JSON.stringify({ app: KEY, cols, months });
+
+function load() {
+  try {
+    const saved = JSON.parse((native ? native.load() : localStorage.getItem(KEY)) || 'null');
+    if (saved) { cols = cleanCols(saved.cols) || cols; months = cleanMonths(saved.months); }
+  } catch { toast('Saved ticks could not be read.'); }
+}
+
+function save() {
+  try {
+    if (native) { if (!native.save(backupText())) throw new Error(); }
+    else localStorage.setItem(KEY, backupText());
+  } catch { toast('Not saved. Check the free space on your phone.'); }
+}
+
+const done = (m, d, id) => months[mkey(m)]?.['d' + d]?.[id] === true;
+
+function setDone(m, d, id, on) {
+  const record = ((months[mkey(m)] ??= {})['d' + d] ??= {});
+  if (on) record[id] = true; else delete record[id];
+  save();
+}
+
+const countDay = (m, d) => cols.filter(c => done(m, d, c.id)).length;
+function countHabit(m, id) {
+  let n = 0;
+  for (let d = 1; d <= ndays(m); d++) if (done(m, d, id)) n++;
+  return n;
+}
+
+/* ---------- view state ---------- */
+const realToday = () => {
+  const now = new Date();
+  return now.getFullYear() === YEAR ? day(now.getMonth(), now.getDate()) : null;
+};
+let today = realToday();
+let selected = today || (new Date().getFullYear() < YEAR ? FIRST : LAST);
+let month = selected.getMonth();
+let screen = 'day';
+
+let toastTimer;
+function toast(message) {
+  $('toast').textContent = message;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3000);
+}
+
+/* ---------- day screen ---------- */
+function renderDay() {
+  const m = selected.getMonth(), d = selected.getDate();
+  $('title').textContent = `${WEEKDAY[selected.getDay()]}, ${d} ${MONTHS[m]}`;
+
+  let start = clamp(addDays(selected, -3));
+  if (addDays(start, 6) > LAST) start = addDays(LAST, -6);
+  $('week').replaceChildren(...Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(start, i);
+    const n = countDay(date.getMonth(), date.getDate());
+    const button = el('button', { type: 'button' },
+      el('small', { textContent: WEEK[date.getDay()] }), el('b', { textContent: date.getDate() }));
+    button.style.setProperty('--p', Math.round(100 * n / cols.length) + '%');
+    attrs(button, { 'aria-label': `${date.getDate()} ${MONTHS[date.getMonth()]}, ${n} of ${cols.length} done` });
+    if (same(date, selected)) button.setAttribute('aria-current', 'date');
+    if (same(date, today)) button.classList.add('today');
+    button.onclick = () => { selected = date; render(); };
+    return button;
+  }));
+
+  const n = countDay(m, d);
+  $('daySum').textContent = n === cols.length ? `All ${n} done` : `${n} of ${cols.length} done`;
+  $('dayBar').style.width = (100 * n / cols.length) + '%';
+
+  $('habitList').replaceChildren(...cols.map(c => {
+    const on = done(m, d, c.id);
+    const button = el('button', { type: 'button', className: 'habit' },
+      el('span', { className: 'circle' }),
+      el('span', { className: 'name', textContent: c.name }),
+      el('span', { className: 'count', textContent: `${countHabit(m, c.id)}/${ndays(m)} days` }));
+    attrs(button, { role: 'checkbox', 'aria-checked': on });
+    button.onclick = () => { setDone(m, d, c.id, !on); renderDay(); };
+    return el('li', {}, button);
+  }));
+
+  $('goToday').hidden = !today || same(today, selected);
+  $('note').hidden = !!today || new Date().getFullYear() > YEAR;
+  $('note').textContent = 'Your tracker starts on 1 January 2027.';
+}
+
+/* ---------- month screen ---------- */
+function renderMonth() {
+  $('title').textContent = `${MONTHS[month]} ${YEAR}`;
+  $('printTitle').textContent = `Habit tracker: ${MONTHS[month]} ${YEAR}`;
+  const days = ndays(month);
+
+  const head = el('tr', {}, el('th', { className: 'date', scope: 'col', textContent: 'Date' }),
+    ...cols.map(c => el('th', { scope: 'col', textContent: c.name })));
+  const body = el('tbody');
+  for (let d = 1; d <= days; d++) {
+    const date = day(month, d);
+    const tr = el('tr');
+    if (date.getDay() === 5) tr.classList.add('fri');
+    if (same(date, today)) tr.classList.add('today');
+    const open = el('button', { type: 'button' },
+      el('b', { textContent: d }), el('small', { textContent: WEEK[date.getDay()] }));
+    open.onclick = () => { selected = date; show('day'); };
+    tr.append(el('th', { className: 'date', scope: 'row' }, open));
+    for (const c of cols) {
+      const box = el('input', { type: 'checkbox', checked: done(month, d, c.id) });
+      box.dataset.d = d;
+      box.dataset.c = c.id;
+      box.setAttribute('aria-label', `${c.name}, ${d} ${MONTHS[month]}`);
+      tr.append(el('td', {}, el('label', {}, box)));
+    }
+    body.append(tr);
+  }
+  const foot = el('tr', {}, el('th', { className: 'date', scope: 'row', textContent: 'Total' }),
+    ...cols.map(() => el('td')));
+  $('table').replaceChildren(el('thead', {}, head), body, el('tfoot', {}, foot));
+  paintTotals();
+}
+
+function paintTotals() {
+  const days = ndays(month);
+  let sum = 0;
+  const foot = $('table').tFoot.rows[0];
+  cols.forEach((c, i) => {
+    const n = countHabit(month, c.id);
+    sum += n;
+    foot.cells[i + 1].textContent = `${n}/${days}`;
+    foot.cells[i + 1].classList.toggle('zero', !n);
+  });
+  $('monthSum').textContent = `${sum} of ${days * cols.length} ticks done (${Math.round(100 * sum / (days * cols.length))}%)`;
+
+  [...$('year').children].forEach((button, m) => {
+    const total = cols.reduce((t, c) => t + countHabit(m, c.id), 0);
+    button.style.setProperty('--p', Math.round(100 * total / (ndays(m) * cols.length)) + '%');
+    button.setAttribute('aria-pressed', m === month);
+  });
+}
+
+function showMonthButton() {
+  const chip = $('year').children[month];
+  $('year').scrollLeft = chip.offsetLeft - $('year').clientWidth / 2;
+}
+
+function changeMonth(m) {
+  month = m;
+  renderMonth();
+  updateArrows();
+  showMonthButton();
+  $('sheet').scrollTop = 0;
+}
+
+/* ---------- habits screen ---------- */
+function renderHabits() {
+  $('title').textContent = 'My habits';
+  $('colList').replaceChildren(...cols.map((c, i) => {
+    const input = attrs(el('input', { type: 'text', value: c.name, maxLength: 30 }),
+      { 'aria-label': `Habit ${i + 1} name`, autocomplete: 'off' });
+    input.onchange = () => {
+      const name = input.value.trim();
+      if (name) { c.name = name; save(); } else input.value = c.name;
+    };
+    input.onkeydown = e => { if (e.key === 'Enter') input.blur(); };
+
+    const move = (step, text) => {
+      const button = el('button', { type: 'button', textContent: text, disabled: !cols[i + step] });
+      button.onclick = () => {
+        [cols[i], cols[i + step]] = [cols[i + step], cols[i]];
+        save();
+        renderHabits();
+      };
+      return button;
+    };
+    const remove = el('button', { type: 'button', textContent: 'Remove', disabled: cols.length < 2 });
+    remove.onclick = () => {
+      if (!remove.dataset.sure) {
+        remove.dataset.sure = '1';
+        remove.textContent = 'Tap to confirm';
+        setTimeout(() => { delete remove.dataset.sure; remove.textContent = 'Remove'; }, 3000);
+        return;
+      }
+      cols = cols.filter(x => x.id !== c.id);
+      save();
+      renderHabits();
+    };
+    return el('li', {}, input, el('div', { className: 'row' }, move(-1, '↑ Up'), move(1, '↓ Down'), remove));
+  }));
+}
+
+/* ---------- navigation ---------- */
+function updateArrows() {
+  const onDay = screen === 'day', onMonth = screen === 'month';
+  for (const [id, step] of [['prev', -1], ['next', 1]]) {
+    const button = $(id);
+    button.classList.toggle('off', !onDay && !onMonth);
+    button.disabled = onDay ? same(selected, step < 0 ? FIRST : LAST) : month === (step < 0 ? 0 : 11);
+    button.setAttribute('aria-label', `${step < 0 ? 'Previous' : 'Next'} ${onDay ? 'day' : 'month'}`);
+  }
+}
+
+function render() {
+  if (screen === 'day') renderDay();
+  else if (screen === 'month') renderMonth();
+  else renderHabits();
+  updateArrows();
+}
+
+function show(name) {
+  if (name === 'month' && screen === 'day') month = selected.getMonth();
+  screen = name;
+  $('dayScreen').hidden = name !== 'day';
+  $('monthScreen').hidden = name !== 'month';
+  $('habitsScreen').hidden = name !== 'habits';
+  document.querySelectorAll('nav button').forEach(b => {
+    if (b.dataset.screen === name) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  render();
+  if (name === 'month') {
+    showMonthButton();
+    const row = $('table').querySelector('tr.today');
+    $('sheet').scrollTop = row ? row.offsetTop - $('sheet').clientHeight / 2 : 0;
+  }
+}
+
+function step(n) {
+  if (screen === 'day') { selected = clamp(addDays(selected, n)); render(); }
+  else if (screen === 'month' && MONTHS[month + n]) changeMonth(month + n);
+}
+
+document.querySelectorAll('nav button').forEach(b => { b.onclick = () => show(b.dataset.screen); });
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('goToday').onclick = () => { selected = today; render(); };
+
+MONTHS.forEach((name, m) => {
+  const button = attrs(el('button', { type: 'button', textContent: name.slice(0, 3) }), { 'aria-label': name });
+  button.onclick = () => changeMonth(m);
+  $('year').append(button);
+});
+
+$('table').addEventListener('change', e => {
+  const box = e.target;
+  if (!box.dataset.c) return;
+  setDone(month, Number(box.dataset.d), box.dataset.c, box.checked);
+  paintTotals();
+});
+
+/* swipe left or right on the day screen to change the day */
+let touch = null;
+$('dayScreen').addEventListener('touchstart', e => { touch = e.changedTouches[0]; }, { passive: true });
+$('dayScreen').addEventListener('touchend', e => {
+  const end = e.changedTouches[0];
+  const dx = end.clientX - touch.clientX, dy = end.clientY - touch.clientY;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) step(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+$('addForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('newCol').value.trim();
+  if (!name) return;
+  if (cols.length >= MAX_COLS) { toast(`You can have up to ${MAX_COLS} habits.`); return; }
+  cols.push({ id: 'c' + Date.now().toString(36), name });
+  $('newCol').value = '';
+  $('newCol').blur();
+  save();
+  renderHabits();
+  toast(`${name} added`);
+};
+
+$('printBtn').onclick = () => {
+  if (native) native.print(`Habit tracker ${MONTHS[month]} ${YEAR}`);
+  else window.print();
+};
+
+/* ---------- backup and restore ---------- */
+$('backupBtn').onclick = () => {
+  if (native) { native.backup(backupText()); return; }
+  const url = URL.createObjectURL(new Blob([backupText()], { type: 'application/json' }));
+  el('a', { href: url, download: `${KEY}-backup.json` }).click();
+};
+$('restoreBtn').onclick = () => { if (native) native.restore(); else $('restoreFile').click(); };
+$('restoreFile').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (file) window.onBackupLoaded(await file.text());
+};
+
+/* called by the Android app */
+window.onBackupLoaded = text => {
+  let data = null;
+  try {
+    const raw = JSON.parse(text);
+    if (raw.app === KEY && cleanCols(raw.cols)) data = { cols: cleanCols(raw.cols), months: cleanMonths(raw.months) };
+  } catch { /* not a backup */ }
+  if (!data) { toast('That file is not a tracker backup.'); return; }
+  $('askText').textContent = 'Replace the habits and ticks on this phone with the backup?';
+  $('ask').hidden = false;
+  $('askYes').onclick = () => {
+    cols = data.cols;
+    months = data.months;
+    save();
+    $('ask').hidden = true;
+    render();
+    toast('Backup restored');
+  };
+};
+$('askNo').onclick = () => { $('ask').hidden = true; };
+
+window.onBack = () => {               // phone's Back button
+  if (!$('ask').hidden) { $('ask').hidden = true; return true; }
+  if (screen !== 'day') { show('day'); return true; }
+  return false;                       // let Android close the app
+};
+
+window.onResume = () => {             // the date may have changed while the app was away
+  const now = realToday();
+  if (!now || same(now, today)) return;
+  if (same(selected, today) || !today) selected = now;
+  today = now;
+  render();
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) window.onResume(); });
+
+load();
+show('day');
+})();
+</script>
+</body>
+</html>

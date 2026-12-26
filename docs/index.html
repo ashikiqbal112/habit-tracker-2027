@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 habit tracker</title>
+<meta name="author" content="Md. Ashik Iqbal, Anubidya Lab Bangladesh">
+<meta name="claude:search" content="A daily habit tracker for every month of 2027. Tick a box for each habit each day, rename, add, move or remove the columns, and see monthly totals. A year strip shows how full each month is.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Figtree:wght@400;600;700&display=swap">
+<style>
+/* Layout: title bar, a 12-month strip that fills as you tick, then one month's register */
+:root{color-scheme:light;--bg:#eef3f1;--card:#fff;--ink:#10271f;--muted:#526861;--line:#d3dfda;--brand:#0f4a42;--on-brand:#fff;--tick:#157a5e;--fill:#f5d788;--mark:#b9800d;--fri:#e3f1e8;--bad:#a5341f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d1614;--card:#14211e;--ink:#e6f0ec;--muted:#96ada6;--line:#2b3e38;--brand:#1d5c50;--on-brand:#fff;--tick:#2f9e7f;--fill:#5c4712;--mark:#f0b63a;--fri:#1b312a;--bad:#ff9b85}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d1614;--card:#14211e;--ink:#e6f0ec;--muted:#96ada6;--line:#2b3e38;--brand:#1d5c50;--on-brand:#fff;--tick:#2f9e7f;--fill:#5c4712;--mark:#f0b63a;--fri:#1b312a;--bad:#ff9b85}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2{font-family:"Bricolage Grotesque",Figtree,system-ui,sans-serif;margin:0;line-height:1.15}
+h1{font-size:26px}h2{font-size:20px}p{margin:0}
+.app{height:100%;max-width:1100px;margin:0 auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+button,.filebtn,input:not([type=checkbox]):not([type=file]){font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+button,.filebtn{cursor:pointer;font-weight:600}
+button:disabled,.filebtn.off{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--mark);outline-offset:1px}
+
+header,.monthbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+#status{color:var(--muted);font-size:13px}
+#status.bad{color:var(--bad);font-weight:700}
+.actions{display:flex;flex-wrap:wrap;gap:6px}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.filebtn:focus-within{outline:3px solid var(--mark)}
+
+.year{display:grid;grid-template-columns:repeat(12,minmax(50px,1fr));gap:4px;overflow-x:auto;flex:none;padding:2px}
+.year button{padding:6px 0 4px;display:flex;flex-direction:column;align-items:center;background:linear-gradient(to top,var(--fill) var(--p,0%),var(--card) var(--p,0%))}
+.year button span{font-size:12px;font-weight:400}
+.year button[aria-pressed="true"]{border:2px solid var(--ink)}
+
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;flex:none;max-height:55%;overflow:auto}
+#colList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#colList li,#addForm{display:flex;gap:6px;flex-wrap:wrap}
+#colList input,#addForm input{flex:1 1 180px;min-width:0}
+.hint{color:var(--muted);font-size:13px}
+.credit{flex:none;text-align:center;color:var(--muted);font-size:12px}
+
+.sheet{flex:1;min-height:340px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:separate;border-spacing:0;text-align:center}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;background:var(--card)}
+thead th{position:sticky;top:0;z-index:2;background:var(--brand);color:var(--on-brand);padding:10px 4px;min-width:80px;max-width:140px;overflow-wrap:anywhere}
+th.date{position:sticky;left:0;z-index:1;width:84px;min-width:74px}
+tbody th.date{font-weight:400;text-align:left;padding-left:12px}
+tbody th.date b{display:inline-block;width:24px}
+tbody th.date span{color:var(--muted);font-size:13px}
+thead th.date{z-index:3;min-width:74px}
+.score{width:64px;min-width:56px}
+thead th.score{min-width:56px}
+td label{display:flex;align-items:center;justify-content:center;height:36px;cursor:pointer}
+tr.fri>*{background:var(--fri)}
+tr.today>*{border-bottom:3px solid var(--mark);border-top:3px solid var(--mark)}
+tfoot th,tfoot td{position:sticky;bottom:0;z-index:1;font-weight:700;height:36px;border-top:2px solid var(--ink)}
+tfoot th.date{z-index:3}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;border:2px solid var(--muted);border-radius:6px;background:var(--card) center/80% no-repeat;cursor:pointer;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+input[type=checkbox]:checked{border-color:var(--tick);background-color:var(--tick);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+input[type=checkbox]:disabled{opacity:.45;cursor:default}
+
+@media (max-width:520px){
+  .app{padding:10px 8px}
+  thead th{min-width:56px;font-size:12px;padding:8px 2px}
+  th.date,thead th.date{width:58px;min-width:58px}
+  tbody th.date{padding-left:6px}
+  tbody th.date b{width:20px}
+  tbody th.date span{font-size:11px}
+  .score,thead th.score{width:38px;min-width:38px;font-size:12px}
+  thead th.score{font-size:11px;overflow-wrap:normal}
+}
+
+/* Printing: black and white, one month on one A4 page */
+@page{size:A4 portrait;margin:10mm}
+@media print{
+  :root,:root[data-theme="dark"],:root:not([data-theme="light"]){color-scheme:light;--bg:#fff;--card:#fff;--ink:#000;--muted:#000;--line:#666;--brand:#fff;--on-brand:#000;--fri:#e4e4e4;--mark:#000}
+  html,body,.app{height:auto}
+  body{font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .app{max-width:none;padding:0;gap:3mm}
+  .actions,.year,.box,#status,#monthSum{display:none!important}
+  h1{font-size:16pt}h2{font-size:13pt}
+  .sheet{overflow:visible;min-height:0;flex:none;border:0;border-radius:0}
+  th,td,thead th,th.date,tfoot th,tfoot td{position:static}
+  table{border-top:1px solid #000;border-left:1px solid #666}
+  thead th{padding:2mm 1mm;min-width:0;border-bottom:2px solid #000}
+  td label,tfoot th,tfoot td{height:6.6mm}
+  tr.today>*{border-width:0 1px 1px 0;border-bottom-color:#666}
+  .zero{color:transparent}               /* leaves room to write with a pen */
+  .credit{font-size:9pt;color:#000}
+  input[type=checkbox],input[type=checkbox]:disabled{width:4.2mm;height:4.2mm;border:1px solid #000;border-radius:1mm;opacity:1}
+  input[type=checkbox]:checked{background-color:#fff;border-color:#000;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>My 2027 habit tracker</h1>
+      <p id="status" role="status">Loading your ticks…</p>
+    </div>
+    <div class="actions">
+      <button type="button" id="retry" hidden>Try saving again</button>
+      <button type="button" id="btnCols" aria-expanded="false" disabled>Edit columns</button>
+      <button type="button" id="btnToday" hidden>Go to today</button>
+      <button type="button" id="btnPrint" hidden>Print month</button>
+      <button type="button" id="btnBackup" hidden disabled>Back up</button>
+      <label class="filebtn off" id="restoreLabel">Restore<input type="file" id="restore" accept=".json,application/json" disabled></label>
+    </div>
+  </header>
+
+  <nav class="year" id="year" aria-label="Months of 2027"></nav>
+
+  <section class="box" id="panel" hidden>
+    <h2>Your columns</h2>
+    <p class="hint">Names apply to all 12 months. Use the arrows to change the order.</p>
+    <ul id="colList"></ul>
+    <form id="addForm">
+      <input id="newCol" maxlength="30" placeholder="New column, for example Reading" aria-label="New column name">
+      <button>Add column</button>
+    </form>
+    <p class="hint" id="colNote" role="status"></p>
+  </section>
+
+  <section class="box" id="ask" hidden>
+    <p id="askText" role="alert"></p>
+    <div class="actions">
+      <button type="button" id="askYes">Replace with backup</button>
+      <button type="button" id="askNo">Cancel</button>
+    </div>
+  </section>
+
+  <div class="monthbar">
+    <h2 id="monthName"></h2>
+    <p id="monthSum"></p>
+  </div>
+  <div class="sheet" id="sheet"><table id="table"></table></div>
+  <footer class="credit">Created by <b>Md. Ashik Iqbal</b>, Founder, Anubidya Lab Bangladesh</footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- settings: change these if you like ---------- */
+const YEAR = 2027;
+const MAX_COLS = 10;
+const DEFAULT_COLS = [['c1', 'Exercise'], ['c2', 'Tongue twister'], ['c3', 'Quran'], ['c4', 'English speaking']];
+
+/* ---------- helpers ---------- */
+const KEY = 'habit-tracker-2027';
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const mkey = m => 'm' + String(m + 1).padStart(2, '0');
+const ndays = m => new Date(YEAR, m + 1, 0).getDate();
+const DOC_IDS = ['config', ...MONTHS.map((_, m) => mkey(m))];
+const defaults = () => DEFAULT_COLS.map(([id, name]) => ({ id, name }));
+const copy = value => JSON.parse(JSON.stringify(value));
+
+function merge(into, patch) {
+  for (const [k, v] of Object.entries(patch)) {
+    into[k] = v && typeof v === 'object' && !Array.isArray(v) ? merge({ ...into[k] }, v) : v;
+  }
+  return into;
+}
+
+const validId = id => typeof id === 'string' && /^c[a-z0-9]{1,20}$/.test(id);
+
+function cleanCols(list) {
+  if (!Array.isArray(list)) return null;
+  const out = list.filter(c => c && validId(c.id) && typeof c.name === 'string')
+    .slice(0, MAX_COLS).map(c => ({ id: c.id, name: c.name.slice(0, 30) }));
+  return out.length ? out : null;
+}
+
+function cleanMonths(source) {
+  const out = {};
+  for (let m = 0; m < 12; m++) {
+    for (let d = 1; d <= ndays(m); d++) {
+      for (const [id, v] of Object.entries(source?.[mkey(m)]?.['d' + d] || {})) {
+        if (v === true && validId(id)) ((out[mkey(m)] ??= {})['d' + d] ??= {})[id] = true;
+      }
+    }
+  }
+  return out;
+}
+
+/* ---------- state ---------- */
+const now = new Date();
+const today = now.getFullYear() === YEAR ? { m: now.getMonth(), d: now.getDate() } : null;
+let cols = defaults();
+let months = {};          // { m01: { d1: { c1: true } } }
+let month = today ? today.m : (now.getFullYear() > YEAR ? 11 : 0);
+let ready = false;        // true once saved ticks have been read
+let store = null;
+let drawn = '';
+
+const done = (m, d, id) => months[mkey(m)]?.['d' + d]?.[id] === true;
+
+function status(text, bad) {
+  $('status').textContent = text;
+  $('status').classList.toggle('bad', !!bad);
+}
+
+/* ---------- drawing ---------- */
+function renderTable() {
+  drawn = month + JSON.stringify(cols);
+  const head = el('tr', {},
+    el('th', { className: 'date', scope: 'col', textContent: 'Date' }),
+    ...cols.map(c => el('th', { scope: 'col', textContent: c.name })),
+    el('th', { className: 'score', scope: 'col', textContent: 'Score' }));
+
+  const body = el('tbody');
+  for (let d = 1; d <= ndays(month); d++) {
+    const weekday = new Date(YEAR, month, d).getDay();
+    const tr = el('tr');
+    if (weekday === 5) tr.classList.add('fri');
+    if (today && today.m === month && today.d === d) tr.classList.add('today');
+    tr.append(el('th', { className: 'date', scope: 'row' },
+      el('b', { textContent: d }), el('span', { textContent: WEEK[weekday] })));
+    for (const c of cols) {
+      const box = el('input', { type: 'checkbox', id: `t-${d}-${c.id}` });
+      box.dataset.d = d;
+      box.dataset.c = c.id;
+      box.setAttribute('aria-label', `${c.name}, ${d} ${MONTHS[month]}`);
+      tr.append(el('td', {}, el('label', {}, box)));
+    }
+    tr.append(el('td', { className: 'score' }));
+    body.append(tr);
+  }
+
+  const foot = el('tr', {},
+    el('th', { className: 'date', scope: 'row', textContent: 'Total' }),
+    ...cols.map(() => el('td')),
+    el('td', { className: 'score' }));
+
+  $('table').replaceChildren(el('thead', {}, head), body, el('tfoot', {}, foot));
+  $('monthName').textContent = `${MONTHS[month]} ${YEAR}`;
+  paint();
+}
+
+/* Updates ticks and totals without rebuilding the table */
+function paint() {
+  const days = ndays(month);
+  const totals = cols.map(() => 0);
+  const rows = $('table').tBodies[0].rows;
+  for (let d = 1; d <= days; d++) {
+    let count = 0;
+    cols.forEach((c, i) => {
+      const box = rows[d - 1].cells[i + 1].querySelector('input');
+      box.checked = done(month, d, c.id);
+      box.disabled = !ready;
+      if (box.checked) { count++; totals[i]++; }
+    });
+    const score = rows[d - 1].cells[cols.length + 1];
+    score.textContent = `${count}/${cols.length}`;
+    score.classList.toggle('zero', !count);
+  }
+  const foot = $('table').tFoot.rows[0];
+  totals.forEach((t, i) => {
+    foot.cells[i + 1].textContent = `${t}/${days}`;
+    foot.cells[i + 1].classList.toggle('zero', !t);
+  });
+  const sum = totals.reduce((a, b) => a + b, 0);
+  const max = days * cols.length;
+  foot.cells[cols.length + 1].textContent = sum;
+  foot.cells[cols.length + 1].classList.toggle('zero', !sum);
+  $('monthSum').textContent = `${sum} of ${max} ticks done (${Math.round(100 * sum / max)}%)`;
+
+  [...$('year').children].forEach((button, m) => {
+    let n = 0;
+    for (let d = 1; d <= ndays(m); d++) for (const c of cols) if (done(m, d, c.id)) n++;
+    const percent = Math.round(100 * n / (ndays(m) * cols.length));
+    button.style.setProperty('--p', percent + '%');
+    button.lastChild.textContent = percent + '%';
+    button.setAttribute('aria-pressed', m === month);
+  });
+}
+
+function renderColumns() {
+  $('colList').replaceChildren(...cols.map((c, i) => {
+    const input = el('input', { id: 'col-' + c.id, value: c.name, maxLength: 30 });
+    input.setAttribute('aria-label', `Name of column ${i + 1}`);
+    input.onchange = () => {
+      const name = input.value.trim();
+      if (!name) { input.value = cols.find(x => x.id === c.id).name; return; }
+      changeColumns(cols.map(x => x.id === c.id ? { id: x.id, name } : x), false);
+    };
+    const move = (step, label, arrow) => {
+      const b = el('button', { type: 'button', textContent: arrow, disabled: !cols[i + step] });
+      b.setAttribute('aria-label', `${label}: column ${i + 1}`);
+      b.onclick = () => {
+        const next = [...cols];
+        [next[i], next[i + step]] = [next[i + step], next[i]];
+        changeColumns(next, true);
+      };
+      return b;
+    };
+    const remove = el('button', { type: 'button', textContent: 'Remove', disabled: cols.length < 2 });
+    remove.onclick = () => {
+      if (remove.dataset.sure) changeColumns(cols.filter(x => x.id !== c.id), true);
+      else { remove.dataset.sure = '1'; remove.textContent = 'Click again to remove'; }
+    };
+    remove.onblur = () => { delete remove.dataset.sure; remove.textContent = 'Remove'; };
+    return el('li', {}, input, move(-1, 'Move left', '←'), move(1, 'Move right', '→'), remove);
+  }));
+}
+
+function changeColumns(next, redrawList) {
+  cols = next;
+  $('colNote').textContent = '';
+  store.save('config', { cols });
+  if (redrawList) renderColumns();
+  renderTable();
+}
+
+function refresh() {
+  if (drawn !== month + JSON.stringify(cols)) renderTable(); else paint();
+  if (!$('panel').contains(document.activeElement)) renderColumns();
+  $('btnCols').disabled = !ready;
+  $('btnBackup').disabled = !ready;
+  $('restore').disabled = !ready;
+  $('restoreLabel').classList.toggle('off', !ready);
+}
+
+function scrollToToday() {
+  const row = $('table').querySelector('tr.today');
+  if (row) $('sheet').scrollTop = row.offsetTop - $('sheet').clientHeight / 2;
+}
+
+/* ---------- saving: in this browser (when opened as a file) ---------- */
+function localStore(label) {
+  const read = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      if (saved) { cols = cleanCols(saved.cols) || defaults(); months = cleanMonths(saved.months); }
+    } catch { /* nothing readable yet */ }
+  };
+  const write = () => {
+    try { localStorage.setItem(KEY, JSON.stringify({ cols, months })); status(label); }
+    catch { status('This browser is not letting the page save. Use "Back up" to keep a copy.', true); }
+  };
+  read();
+  addEventListener('storage', e => { if (e.key === KEY) { read(); refresh(); } });
+  status(label);
+  ready = true;
+  return { save: write, replaceAll: write };
+}
+
+/* ---------- saving: online, private to the signed-in person ---------- */
+function cloudStore(db, uid) {
+  const home = db.collection('data/users/' + uid);
+  const exists = new Set(), failed = new Set(), queued = {}, sending = {};
+  const full = id => id === 'config' ? { cols } : (months[id] || {});
+
+  function report() {
+    $('retry').hidden = !failed.size;
+    if (Object.keys(sending).length) status('Saving…');
+    else if (failed.size) status('Your last change is not saved yet.', true);
+    else status('Saved online');
+  }
+
+  async function send(id) {
+    if (sending[id] || !queued[id]) return;
+    const job = queued[id];
+    delete queued[id];
+    sending[id] = job;
+    const write = () => job.replace || !exists.has(id)
+      ? home.doc(id).set(full(id))
+      : home.doc(id).update(job.patch);
+    try {
+      try { await write(); }
+      catch (e) {
+        if (e.code !== 'unavailable') throw e;
+        await new Promise(r => setTimeout(r, 1000 + Math.random() * 1000));
+        await write();
+      }
+      exists.add(id);
+      failed.delete(id);
+    } catch {
+      const later = queued[id];
+      queued[id] = later
+        ? { patch: merge({ ...job.patch }, later.patch), replace: job.replace || later.replace }
+        : job;
+      failed.add(id);
+    }
+    delete sending[id];
+    if (!failed.has(id)) send(id);
+    report();
+  }
+
+  const slow = setTimeout(() => status('Still trying to reach your saved ticks…', true), 10000);
+  home.onSnapshot(snap => {
+    if (snap.metadata.fromCache) return;            // wait for the real answer
+    clearTimeout(slow);
+    const remote = {};
+    exists.clear();
+    snap.docs.forEach(doc => { remote[doc.id] = copy(doc.data()); exists.add(doc.id); });
+    for (const id of DOC_IDS) {                     // unsent changes stay on top
+      for (const job of [sending[id], queued[id]]) {
+        if (job) remote[id] = job.replace ? copy(full(id)) : merge({ ...remote[id] }, job.patch);
+      }
+    }
+    cols = cleanCols(remote.config?.cols) || defaults();
+    months = cleanMonths(remote);
+    if (!ready) { ready = true; status('Saved online'); }
+    refresh();
+  }, () => {
+    clearTimeout(slow);
+    ready = false;
+    status('Could not load your saved ticks. Reload the page to try again.', true);
+    refresh();
+  });
+
+  $('retry').onclick = () => {
+    const ids = [...failed];
+    failed.clear();
+    ids.forEach(send);
+    report();
+  };
+
+  return {
+    save(id, patch) {
+      const job = queued[id] ??= { patch: {}, replace: false };
+      job.patch = merge({ ...job.patch }, patch);
+      failed.delete(id);
+      send(id);
+      report();
+    },
+    replaceAll() {
+      for (const id of DOC_IDS) {
+        queued[id] = { patch: {}, replace: true };
+        failed.delete(id);
+        send(id);
+      }
+      report();
+    }
+  };
+}
+
+/* ---------- buttons ---------- */
+MONTHS.forEach((name, m) => {
+  const button = el('button', { type: 'button', title: `${name} ${YEAR}` },
+    el('b', { textContent: name.slice(0, 3) }), el('span'));
+  button.onclick = () => { month = m; renderTable(); $('sheet').scrollTop = 0; };
+  $('year').append(button);
+});
+
+$('table').addEventListener('change', e => {
+  const box = e.target;
+  if (!box.dataset.c || !ready) return;
+  const patch = { ['d' + box.dataset.d]: { [box.dataset.c]: box.checked } };
+  const key = mkey(month);
+  months[key] = merge({ ...months[key] }, patch);
+  store.save(key, patch);
+  paint();
+});
+
+$('btnCols').onclick = () => {
+  $('panel').hidden = !$('panel').hidden;
+  $('btnCols').setAttribute('aria-expanded', !$('panel').hidden);
+  $('btnCols').textContent = $('panel').hidden ? 'Edit columns' : 'Close columns';
+};
+
+$('addForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('newCol').value.trim();
+  if (!name) return;
+  if (cols.length >= MAX_COLS) {
+    $('colNote').textContent = `You can have up to ${MAX_COLS} columns. Remove one first.`;
+    return;
+  }
+  $('newCol').value = '';
+  changeColumns([...cols, { id: 'c' + Date.now().toString(36), name }], true);
+};
+
+$('btnToday').hidden = !today;
+$('btnToday').onclick = () => { month = today.m; renderTable(); scrollToToday(); };
+$('btnPrint').onclick = () => window.print();
+
+function offerBackup(save) {
+  $('btnBackup').hidden = false;
+  $('btnBackup').disabled = !ready;
+  $('btnBackup').onclick = () => save(`${KEY}-backup.json`, JSON.stringify({ app: KEY, cols, months }, null, 1));
+}
+
+$('restore').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let data = null;
+  try {
+    const raw = JSON.parse(await file.text());
+    if (raw.app === KEY && cleanCols(raw.cols)) data = { cols: cleanCols(raw.cols), months: cleanMonths(raw.months) };
+  } catch { /* not a backup file */ }
+  $('askText').textContent = data
+    ? 'Replace all your current columns and ticks with the ones in this backup?'
+    : 'That file is not a backup from this tracker.';
+  $('askYes').hidden = !data;
+  $('ask').hidden = false;
+  $('askYes').onclick = () => {
+    cols = data.cols;
+    months = data.months;
+    store.replaceAll();
+    $('ask').hidden = true;
+    renderColumns();
+    renderTable();
+  };
+};
+$('askNo').onclick = () => { $('ask').hidden = true; };
+
+/* ---------- start ---------- */
+async function start(kept) {
+  if (Number.isInteger(kept?.month)) month = kept.month;
+  refresh();
+  scrollToToday();
+
+  if (!window.claude?.use) {                       // opened from your own computer
+    $('btnPrint').hidden = false;
+    offerBackup((filename, text) => {
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      const link = el('a', { href: url, download: filename });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    });
+    store = localStore('Saved in this browser');
+    refresh();
+    return;
+  }
+
+  window.claude.use('downloads').then(downloads => {
+    if (downloads) offerBackup((filename, data) => downloads.save({ filename, data }).catch(() => {}));
+  });
+  const slow = setTimeout(() => status('Still trying to reach your saved ticks…', true), 10000);
+  const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+  const uid = user && await user.id();
+  clearTimeout(slow);
+  if (db && uid) {
+    store = cloudStore(db, uid);
+  } else {
+    store = localStore('Saved in this browser only');
+    refresh();
+  }
+}
+
+window.claude?.hot?.snapshot(() => ({ month }));
+if (window.claude?.hot?.ready) window.claude.hot.ready(start);
+else start(window.claude?.hot?.data);
+})();
+</script>
+</body>
+</html>
