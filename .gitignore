@@ -1,0 +1,10 @@
+# build results
+build/
+*.apk
+*.exe
+*.syso
+windows/index.html
+
+# private signing keys: never upload these
+*.keystore
+*.jks
